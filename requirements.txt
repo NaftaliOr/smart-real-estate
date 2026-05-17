@@ -1,0 +1,5 @@
+playwright>=1.53.0
+python-dotenv>=1.0.0
+supabase>=2.5.0
+openai>=1.40.0
+pinecone>=5.0.0

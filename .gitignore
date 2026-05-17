@@ -1,0 +1,30 @@
+# Secrets / keys
+.env
+.env.*
+*.env
+env.
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+*.cer
+credentials*.json
+secrets*.json
+service-account*.json
+
+# Local runtime artifacts
+venv/
+__pycache__/
+*.pyc
+node_modules/
+.idea/
+.DS_Store
+
+# Scraper outputs
+data/*.json
+data/*.csv
+data/*.log
+data/*.pid
+!data/.gitkeep
