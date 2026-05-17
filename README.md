@@ -1,35 +1,43 @@
-# Smart Real Estate Scraper
+# Smart Real Estate: Semantic Rental Search Pipeline
 
-Semantic real-estate data pipeline:
-- Scrape rental listings from Yad2 with Playwright
-- Upsert structured rows into Supabase
-- Prepare embedding/search flows with OpenAI + Pinecone
+End-to-end pipeline for building a semantic rental search experience:
+- scrape rental listings from Yad2
+- store structured data in Supabase
+- generate embeddings with OpenAI
+- index vectors in Pinecone
+- run semantic retrieval tests
 
-## Project Structure
-- `scraper.py` — main scraper runner
-- `supabase_pipeline.py` — Supabase upload + server-side dedupe key fetch
-- `vectorize.py` — build embeddings and upload vectors
-- `test_search.py` — semantic query test flow
-- `EMBEDDING_TEXT_PLAN.md` — embedding text design
+## What This Repository Demonstrates
+- production-style scraping flow with retries, checkpointing, and resume
+- server-based deduplication (`external_id` + `source_url` fallback)
+- practical handling for anti-bot challenge interruptions
+- embedding text strategy for Hebrew real-estate queries
 
-## Setup
+## Project Layout
+- `scraper.py` — main crawler (Playwright)
+- `supabase_pipeline.py` — DB client, upsert, and dedupe-key preload
+- `vectorize.py` — build embeddings and push vectors to Pinecone
+- `test_search.py` — semantic query tester (retrieval quality sanity check)
+- `schema.sql` — Supabase/Postgres table schema
+- `sample_listings.json` — anonymized sample records for quick inspection
+- `EMBEDDING_TEXT_PLAN.md` — text-template plan for embedding quality
+
+## Quick Start
 ```bash
-cd /path/to/smart-real-estate
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 python -m playwright install chromium
-```
-
-## Environment
-1. Copy `.env.example` to `.env`
-2. Fill your real keys
-
-```bash
 cp .env.example .env
 ```
 
-## Run Scraper (single area)
+Fill `.env` with real keys:
+- `SUPABASE_URL`
+- `SUPABASE_KEY`
+- `OPENAI_API_KEY`
+- `PINECONE_API_KEY`
+
+## Run Scraper (Single Region Example)
 ```bash
 source venv/bin/activate
 START_URL="https://www.yad2.co.il/realestate/rent/center-and-sharon?area=12" \
@@ -45,22 +53,27 @@ BLOCK_HEAVY_RESOURCES=0 \
 python scraper.py
 ```
 
-## Key Runtime Flags
-- `START_URL` — area URL to scrape
-- `TARGET_RECORDS` — `0` means crawl until stop condition
-- `MAX_PAGES` — hard page cap
+## Important Runtime Flags
+- `START_URL` — region URL
+- `TARGET_RECORDS` — `0` means scrape until stop conditions
+- `MAX_PAGES` — hard cap to prevent infinite runs
 - `RESUME` — continue from `data/scrape_state.json`
 - `UPLOAD_TO_SUPABASE` — `1`/`0`
-- `SERVER_DEDUPE_REQUIRED` — force server-based dedupe preload
-- `HEADLESS` — `1` headless, `0` visible
-- `MANUAL_CHALLENGE_MODE` — manual captcha handover mode
+- `SERVER_DEDUPE_REQUIRED` — fail-fast if server dedupe preload fails
+- `HEADLESS` — `1` headless, `0` visible browser
+- `MANUAL_CHALLENGE_MODE` — manual captcha handoff mode
 
-## Outputs
-Written to `data/`:
+## Data Outputs
+Runtime artifacts are generated under `data/`:
 - `listings_raw.json`
 - `listings_clean.csv`
 - `failed_listings.json`
 - `scrape_report.json`
 - `scrape_state.json`
 
-These are ignored by git to keep the repo clean.
+They are git-ignored to keep the repository clean.
+
+## Security Notes
+- secrets are not committed (`.env` is ignored)
+- this repo includes only `.env.example`
+- sample data is anonymized and non-sensitive
