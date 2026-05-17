@@ -1,17 +1,17 @@
 # Smart Real Estate: Semantic Rental Search Pipeline
 
-An end-to-end AI data pipeline for rental listings:
-- Crawl structured listing data with Playwright
-- Persist normalized records in Supabase (Postgres)
-- Generate embeddings with OpenAI
-- Index vectors in Pinecone
-- Run semantic retrieval tests
+End-to-end pipeline for building a semantic rental search experience:
+- scrape rental listings from Yad2
+- store structured data in Supabase
+- generate embeddings with OpenAI
+- index vectors in Pinecone
+- run semantic retrieval tests
 
-## Why This Project
-Classic real-estate search is filter-heavy.  
-This project enables natural-language discovery such as:
-- "דירה מוארת לזוג ליד רכבת"
-- "משהו שקט עם מרפסת וחניה בתקציב 7,500"
+## What This Repository Demonstrates
+- production-style scraping flow with retries, checkpointing, and resume
+- server-based deduplication (`external_id` + `source_url` fallback)
+- practical handling for anti-bot challenge interruptions
+- embedding text strategy for Hebrew real-estate queries
 
 ## Architecture
 ```mermaid
@@ -27,24 +27,14 @@ flowchart LR
   G --> C
 ```
 
-## Repository Structure
-- `scraper.py`: main crawler and pipeline orchestrator
-- `supabase_pipeline.py`: Supabase client, upsert, server-side dedupe key preload
-- `vectorize.py`: embedding text build + vector upload
-- `test_search.py`: semantic query smoke test
-- `schema.sql`: database schema
-- `sample_listings.json`: anonymized sample records
-- `EMBEDDING_TEXT_PLAN.md`: embedding text strategy and template
-
-## Engineering Decisions
-- Server is source-of-truth for dedupe:
-  dedupe keys are preloaded from Supabase at run start.
-- Resume support:
-  state is checkpointed (`data/scrape_state.json`) to continue after interruptions.
-- Anti-bot handling:
-  challenge detection + backoff + optional manual handover mode.
-- Safety-first data publish:
-  `.env` and runtime artifacts are ignored by git.
+## Project Layout
+- `scraper.py` — main crawler (Playwright)
+- `supabase_pipeline.py` — DB client, upsert, and dedupe-key preload
+- `vectorize.py` — build embeddings and push vectors to Pinecone
+- `test_search.py` — semantic query tester (retrieval quality sanity check)
+- `schema.sql` — Supabase/Postgres table schema
+- `sample_listings.json` — anonymized sample records for quick inspection
+- `EMBEDDING_TEXT_PLAN.md` — text-template plan for embedding quality
 
 ## Quick Start
 ```bash
@@ -55,13 +45,13 @@ python -m playwright install chromium
 cp .env.example .env
 ```
 
-Populate `.env` with:
+Fill `.env` with real keys:
 - `SUPABASE_URL`
 - `SUPABASE_KEY`
 - `OPENAI_API_KEY`
 - `PINECONE_API_KEY`
 
-## Run: Scrape One Region
+## Run Scraper (Single Region Example)
 ```bash
 source venv/bin/activate
 START_URL="https://www.yad2.co.il/realestate/rent/center-and-sharon?area=12" \
@@ -78,34 +68,27 @@ BLOCK_HEAVY_RESOURCES=0 \
 python scraper.py
 ```
 
-## Run: Build Embeddings
-```bash
-source venv/bin/activate
-python vectorize.py
-```
+## Important Runtime Flags
+- `START_URL` — region URL
+- `TARGET_RECORDS` — `0` means scrape until stop conditions
+- `MAX_PAGES` — hard cap to prevent infinite runs
+- `RESUME` — continue from `data/scrape_state.json`
+- `UPLOAD_TO_SUPABASE` — `1`/`0`
+- `SERVER_DEDUPE_REQUIRED` — fail-fast if server dedupe preload fails
+- `HEADLESS` — `1` headless, `0` visible browser
+- `MANUAL_CHALLENGE_MODE` — manual captcha handoff mode
 
-## Run: Semantic Search Test
-```bash
-source venv/bin/activate
-python test_search.py
-```
+## Data Outputs
+Runtime artifacts are generated under `data/`:
+- `listings_raw.json`
+- `listings_clean.csv`
+- `failed_listings.json`
+- `scrape_report.json`
+- `scrape_state.json`
 
-## Key Runtime Flags
-- `START_URL`: target region URL
-- `TARGET_RECORDS`: `0` means crawl until stop conditions
-- `MAX_PAGES`: hard page cap
-- `RESUME`: resume from `data/scrape_state.json`
-- `SERVER_DEDUPE_REQUIRED`: fail fast if dedupe preload fails
-- `MANUAL_CHALLENGE_MODE`: enables user handover during captcha/challenge
-
-## Runtime Artifacts (git-ignored)
-- `data/listings_raw.json`
-- `data/listings_clean.csv`
-- `data/failed_listings.json`
-- `data/scrape_report.json`
-- `data/scrape_state.json`
+They are git-ignored to keep the repository clean.
 
 ## Security Notes
-- No real secrets are committed.
-- `.env` is excluded from git.
-- Sample data is anonymized.
+- secrets are not committed (`.env` is ignored)
+- this repo includes only `.env.example`
+- sample data is anonymized and non-sensitive
